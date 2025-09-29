@@ -14,6 +14,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
 
+
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
 FlutterLocalNotificationsPlugin();
 
@@ -27,19 +28,28 @@ const AndroidNotificationChannel channel = AndroidNotificationChannel(
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(
-    options: const FirebaseOptions(
+    options: Platform.isAndroid
+        ? const FirebaseOptions(
       apiKey: "AIzaSyA2AaHK2nZuyJITdLhVEp9c2lM3xScXSZI",
       appId: "1:164829344323:android:2b36234644b6c2cf0e5af6",
       messagingSenderId: "164829344323",
       projectId: "naser-next-media",
+    )
+        : const FirebaseOptions(
+      apiKey: "AIzaSyCtBlfFK-3mLhMq0aqCaO1dK-2yBwxiwlw",
+      appId: "1:164829344323:ios:49e561a9f1d693ae0e5af6",
+      messagingSenderId: "164829344323",
+      projectId: "naser-next-media",
+      iosBundleId: "com.hamody.nextmedaino",
     ),
   );
 
-  await flutterLocalNotificationsPlugin
-      .resolvePlatformSpecificImplementation<
-      AndroidFlutterLocalNotificationsPlugin>()
-      ?.createNotificationChannel(channel);
-
+  if (Platform.isAndroid) {
+    await flutterLocalNotificationsPlugin
+        .resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>()
+        ?.createNotificationChannel(channel);
+  }
   if (message.notification == null) {
     await flutterLocalNotificationsPlugin.show(
       0,
@@ -59,12 +69,52 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   }
 }
 
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(
+    options: Platform.isAndroid
+        ? const FirebaseOptions(
+      apiKey: "AIzaSyA2AaHK2nZuyJITdLhVEp9c2lM3xScXSZI",
+      appId: "1:164829344323:android:2b36234644b6c2cf0e5af6",
+      messagingSenderId: "164829344323",
+      projectId: "naser-next-media",
+    )
+        : const FirebaseOptions(
+      apiKey: "AIzaSyCtBlfFK-3mLhMq0aqCaO1dK-2yBwxiwlw",
+      appId: "1:164829344323:ios:49e561a9f1d693ae0e5af6",
+      messagingSenderId: "164829344323",
+      projectId: "naser-next-media",
+      iosBundleId: "com.hamody.nextmedaino",
+    ),
+  );
+
+  final settings = await FirebaseMessaging.instance.requestPermission(
+    alert: true,
+    badge: true,
+    sound: true,
+  );
+  debugPrint(':bell: Permission status: ${settings.authorizationStatus}');
+
+  if (Platform.isAndroid) {
+    await flutterLocalNotificationsPlugin
+        .resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>()
+        ?.createNotificationChannel(channel);
+  }
+
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+
+  runApp(const MyApp());
+}
 Future<void> saveFcmTokenToServer() async {
   final prefs = await SharedPreferences.getInstance();
   final username = prefs.getString('username');
   if (username == null) return;
 
   final fcmToken = await FirebaseMessaging.instance.getToken();
+  print("fcm222222");
+  print(fcmToken);
   if (fcmToken == null) return;
 
   await http.post(
@@ -76,35 +126,6 @@ Future<void> saveFcmTokenToServer() async {
   );
 }
 
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-
-
-  // await Firebase.initializeApp(
-  //   options: const FirebaseOptions(
-  //     apiKey: "AIzaSyA2AaHK2nZuyJITdLhVEp9c2lM3xScXSZI",
-  //     appId: "1:164829344323:android:2b36234644b6c2cf0e5af6",
-  //     messagingSenderId: "164829344323",
-  //     projectId: "naser-next-media",
-  //   ),
-  // );
-  //
-  // final settings = await FirebaseMessaging.instance.requestPermission(
-  //   alert: true,
-  //   badge: true,
-  //   sound: true,
-  // );
-  // debugPrint('🔔 Notification permission status: ${settings.authorizationStatus}');
-  //
-  // await flutterLocalNotificationsPlugin
-  //     .resolvePlatformSpecificImplementation<
-  //     AndroidFlutterLocalNotificationsPlugin>()
-  //     ?.createNotificationChannel(channel);
-  //
-  // FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-
-  runApp(const MyApp());
-}
 
 // ========================= App & Auth Flow =========================
 class MyApp extends StatelessWidget {
